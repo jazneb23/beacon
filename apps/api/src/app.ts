@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { corsMiddleware } from "./cors.js";
 import { sendError } from "./http.js";
 import { createAccountsRouter } from "./routes/accounts.js";
+import { createAlertsRouter } from "./routes/alerts.js";
 import { healthRouter } from "./routes/health.js";
 import { createScoresRouter } from "./routes/scores.js";
 import { createSignalsRouter } from "./routes/signals.js";
@@ -17,6 +18,7 @@ export function createApp(pool: Pool) {
   app.use("/accounts", createAccountsRouter(pool));
   app.use("/signals", createSignalsRouter(pool));
   app.use("/scores", createScoresRouter(pool));
+  app.use("/alerts", createAlertsRouter(pool));
 
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     console.error(err);

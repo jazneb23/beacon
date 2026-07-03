@@ -1,0 +1,55 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  background: var(--color-health-red-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-health-red) 24%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.icon {
+  color: var(--color-health-red);
+  flex-shrink: 0;
+}
+
+.label {
+  font-weight: var(--font-semibold);
+  color: var(--color-health-red);
+}
+
+.accounts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.account {
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition: color 0.15s ease-out;
+}
+
+.account:hover {
+  color: var(--color-health-red);
+}
+
+.separator {
+  color: var(--color-text-muted);
+}
+
+.viewAll {
+  margin-left: auto;
+  font-weight: var(--font-medium);
+  color: var(--color-health-red);
+  text-decoration: none;
+}
+
+.viewAll:hover {
+  text-decoration: underline;
+}
