@@ -39,9 +39,9 @@ test.describe("Health Board (focus worklist)", () => {
 
     const banner = page.getByRole("alert").filter({ hasText: "below 40" });
     await expect(banner).toContainText("1 account below 40");
-    await expect(
-      banner.getByRole("link", { name: "FreshStart Coaching (18)" }),
-    ).toBeVisible();
+    const accountLink = banner.getByRole("link", { name: /FreshStart Coaching/ });
+    await expect(accountLink).toBeVisible();
+    await expect(accountLink).toContainText("18");
   });
 
   test("does not render the signals feed on the home page", async ({ page }) => {

@@ -40,8 +40,11 @@ describe("AtRiskAlertBanner", () => {
 
     expect(screen.getByText("2 accounts below 40")).toBeInTheDocument();
 
-    const link = screen.getByRole("link", { name: "FreshStart Coaching (18)" });
+    const link = screen.getByRole("link", { name: /FreshStart Coaching/ });
     expect(link).toHaveAttribute("href", "/accounts/acct-freshstart");
+    // The score renders through the shared HealthScoreBadge (with trend).
+    expect(link).toHaveTextContent("18");
+    expect(link.querySelector('[aria-label="Health score 18, trending down"]')).not.toBeNull();
   });
 
   it("renders nothing when there are no alerts", () => {

@@ -5,6 +5,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type ReactElement } from "react";
 
+import { HealthScoreBadge } from "../ui/HealthScoreBadge";
 import styles from "./AtRiskAlertBanner.module.css";
 
 type AtRiskAlertBannerProps = {
@@ -32,13 +33,22 @@ export function AtRiskAlertBanner({
         {alerts.map((alert, index) => (
           <Fragment key={alert.accountId}>
             {index > 0 ? <span className={styles.separator}>·</span> : null}
-            <Link className={styles.account} href={`/accounts/${alert.accountId}`}>
-              {alert.accountName} ({alert.score})
+            <Link
+              className={styles.account}
+              href={`/accounts/${alert.accountId}`}
+              data-testid={`alert-account-${alert.accountId}`}
+            >
+              <span>{alert.accountName}</span>
+              <HealthScoreBadge score={alert.score} trend={alert.trend} size="sm" />
             </Link>
           </Fragment>
         ))}
       </span>
-      <Link className={styles.viewAll} href="/accounts?filter=at-risk">
+      <Link
+        className={styles.viewAll}
+        href="/accounts?filter=at-risk"
+        data-testid="alerts-view-all"
+      >
         View all
       </Link>
     </div>
