@@ -7,6 +7,7 @@ import { LiveHealthBoard } from "./LiveHealthBoard";
 vi.mock("../../lib/api", () => ({
   fetchAccounts: vi.fn(),
   fetchScores: vi.fn(),
+  fetchAlerts: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -24,7 +25,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { fetchAccounts, fetchScores } from "../../lib/api";
+import { fetchAccounts, fetchAlerts, fetchScores } from "../../lib/api";
 
 const troubledScore = {
   accountId: "acct-northwind",
@@ -41,9 +42,19 @@ const troubledAccount = {
   latestScore: troubledScore,
 };
 
+const lowScoreAlert = {
+  kind: "low_score" as const,
+  accountId: "acct-northwind",
+  accountName: "Northwind Analytics",
+  score: 35,
+  trend: "down" as const,
+  threshold: 40,
+};
+
 beforeEach(() => {
   vi.mocked(fetchAccounts).mockResolvedValue([troubledAccount]);
   vi.mocked(fetchScores).mockResolvedValue([troubledScore]);
+  vi.mocked(fetchAlerts).mockResolvedValue([lowScoreAlert]);
 });
 
 afterEach(() => {
@@ -66,6 +77,15 @@ describe("LiveHealthBoard (focus worklist)", () => {
     expect(screen.getByText("Draft outreach")).toBeInTheDocument();
     expect(fetchAccounts).toHaveBeenCalled();
     expect(fetchScores).toHaveBeenCalled();
+  });
+
+  it("shows the at-risk alert banner for accounts below the threshold", async () => {
+    render(<LiveHealthBoard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("1 account below 40")).toBeInTheDocument();
+    });
+    expect(fetchAlerts).toHaveBeenCalled();
   });
 
   it("shows an all-clear state when every account is healthy", async () => {

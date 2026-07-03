@@ -21,6 +21,10 @@ vi.mock("./db/scores.js", () => ({
   listLatestHealthScores: vi.fn(),
 }));
 
+vi.mock("./db/alerts.js", () => ({
+  listLowScoreAlerts: vi.fn(),
+}));
+
 import {
   accountExists,
   getAccountWithHistory,
@@ -28,6 +32,7 @@ import {
 } from "./db/accounts.js";
 import { insertSignalEvent, listRecentSignalEvents, listSignalEventsForAccount } from "./db/signals.js";
 import { insertHealthScore, listLatestHealthScores } from "./db/scores.js";
+import { listLowScoreAlerts } from "./db/alerts.js";
 
 const pool = {} as Pool;
 const app = createApp(pool);
@@ -200,6 +205,37 @@ describe("routes", () => {
       expect(response.body).toEqual({ error: "Internal server error" });
       expect(consoleSpy).toHaveBeenCalledWith(dbError);
       consoleSpy.mockRestore();
+    });
+  });
+
+  describe("GET /alerts", () => {
+    it("returns alerts for accounts below the threshold", async () => {
+      vi.mocked(listLowScoreAlerts).mockResolvedValue([
+        {
+          kind: "low_score",
+          accountId: "acct-risk",
+          accountName: "Risky Co",
+          score: 32,
+          trend: "down",
+          threshold: 40,
+        },
+      ]);
+
+      const response = await request(app).get("/alerts");
+
+      expect(response.status).toBe(200);
+      expect(response.body.data).toHaveLength(1);
+      expect(response.body.data[0].accountId).toBe("acct-risk");
+      expect(listLowScoreAlerts).toHaveBeenCalledWith(pool, 40);
+    });
+
+    it("returns an empty list when no account is at risk", async () => {
+      vi.mocked(listLowScoreAlerts).mockResolvedValue([]);
+
+      const response = await request(app).get("/alerts");
+
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual([]);
     });
   });
 });

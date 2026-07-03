@@ -45,6 +45,21 @@ export type NextAction = {
   message: string;
 };
 
+/** Score cutoff for the at-risk (red) health band. */
+export const AT_RISK_THRESHOLD = 40;
+
+export type AlertKind = "low_score";
+
+/** Dashboard/API alert for an account that crossed a health threshold. */
+export type Alert = {
+  kind: AlertKind;
+  accountId: string;
+  accountName: string;
+  score: number;
+  trend: HealthScore["trend"];
+  threshold: number;
+};
+
 /** Maps each signal type to its scoring driver index. */
 const SIGNAL_TYPE_INDEX: Record<SignalEvent["type"], number> = {
   usage: 0,
@@ -159,4 +174,25 @@ export function computeScore(events: SignalEvent[]): HealthScore {
     drivers: SCORE_DRIVERS,
     updatedAt: latestAt ?? new Date().toISOString(),
   };
+}
+
+/** Build low-score alerts from accounts with a latest score snapshot. */
+export function buildLowScoreAlerts(
+  accounts: Array<Account & { latestScore: HealthScore | null }>,
+  threshold = AT_RISK_THRESHOLD,
+): Alert[] {
+  return accounts
+    .filter(
+      (account): account is Account & { latestScore: HealthScore } =>
+        account.latestScore !== null && account.latestScore.score < threshold,
+    )
+    .sort((a, b) => a.latestScore.score - b.latestScore.score)
+    .map((account) => ({
+      kind: "low_score",
+      accountId: account.id,
+      accountName: account.name,
+      score: account.latestScore.score,
+      trend: account.latestScore.trend,
+      threshold,
+    }));
 }

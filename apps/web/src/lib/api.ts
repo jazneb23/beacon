@@ -1,6 +1,7 @@
 import type {
   Account,
   AccountDetail,
+  Alert,
   HealthScore,
   SignalFeedItem,
 } from "@beacon/shared";
@@ -55,4 +56,9 @@ export function fetchRecentSignals(limit = 50): Promise<SignalFeedItem[]> {
 /** Load one account with score history and weighted drivers. */
 export function fetchAccountDetail(accountId: string): Promise<AccountDetail> {
   return fetchApiData<AccountDetail>(`/accounts/${accountId}`);
+}
+
+/** Load current alerts for accounts that crossed a health threshold. */
+export function fetchAlerts(): Promise<Alert[]> {
+  return fetchApiData<Alert[]>("/alerts");
 }

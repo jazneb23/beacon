@@ -15,6 +15,35 @@ test.describe("Health Board (focus worklist)", () => {
     await expect(page).toHaveURL(/\/accounts\/.+/);
   });
 
+  test("shows the at-risk alert banner when accounts are below the threshold", async ({
+    page,
+  }) => {
+    await page.route(isApiPath("/alerts"), (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            {
+              kind: "low_score",
+              accountId: "acct-freshstart",
+              accountName: "FreshStart Coaching",
+              score: 18,
+              trend: "down",
+              threshold: 40,
+            },
+          ],
+        },
+      }),
+    );
+
+    await gotoBoard(page);
+
+    const banner = page.getByRole("alert").filter({ hasText: "below 40" });
+    await expect(banner).toContainText("1 account below 40");
+    const accountLink = banner.getByRole("link", { name: /FreshStart Coaching/ });
+    await expect(accountLink).toBeVisible();
+    await expect(accountLink).toContainText("18");
+  });
+
   test("does not render the signals feed on the home page", async ({ page }) => {
     await gotoBoard(page);
     await expect(page.getByRole("heading", { name: "Live Signals" })).toHaveCount(0);
