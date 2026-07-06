@@ -1,4 +1,11 @@
-import type { Account, HealthScore, ScoreDriver } from "@beacon/shared";
+import {
+  AT_RISK_THRESHOLD,
+  HEALTHY_THRESHOLD,
+  type Account,
+  type AccountSegmentFilters,
+  type HealthScore,
+  type ScoreDriver,
+} from "@beacon/shared";
 import type { Pool } from "pg";
 
 type AccountRow = {
@@ -31,10 +38,41 @@ function toHealthScore(row: HealthScoreRow): HealthScore {
   };
 }
 
-/** List every account with its most recent health score. */
+/** Build SQL WHERE conditions and bound params for the active segment filters. */
+function buildSegmentConditions(filters: AccountSegmentFilters): {
+  conditions: string[];
+  params: unknown[];
+} {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (filters.plans.length > 0) {
+    params.push(filters.plans);
+    conditions.push(`a.plan = ANY($${params.length})`);
+  }
+
+  if (filters.health === "at-risk") {
+    params.push(AT_RISK_THRESHOLD);
+    conditions.push(`hs.score < $${params.length}`);
+  } else if (filters.health === "warning") {
+    params.push(AT_RISK_THRESHOLD, HEALTHY_THRESHOLD);
+    conditions.push(`hs.score >= $${params.length - 1} AND hs.score < $${params.length}`);
+  } else if (filters.health === "healthy") {
+    params.push(HEALTHY_THRESHOLD);
+    conditions.push(`hs.score >= $${params.length}`);
+  }
+
+  return { conditions, params };
+}
+
+/** List accounts with their most recent health score, optionally segment-filtered. */
 export async function listAccountsWithLatestScore(
   pool: Pool,
+  filters: AccountSegmentFilters = { health: "all", plans: [] },
 ): Promise<Array<Account & { latestScore: HealthScore | null }>> {
+  const { conditions, params } = buildSegmentConditions(filters);
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
   const result = await pool.query<AccountRow & HealthScoreRow>(
     `SELECT a.id, a.name, a.plan,
             hs.account_id, hs.score, hs.trend, hs.drivers, hs.updated_at
@@ -46,7 +84,9 @@ export async function listAccountsWithLatestScore(
        ORDER BY updated_at DESC
        LIMIT 1
      ) hs ON true
+     ${where}
      ORDER BY a.name`,
+    params,
   );
 
   return result.rows.map((row) => ({

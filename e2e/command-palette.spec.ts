@@ -30,7 +30,7 @@ test.describe("Command palette", () => {
     await openCommandPalette(page);
 
     await page.getByRole("button", { name: "View At-Risk Accounts" }).click();
-    await expect(page).toHaveURL(/\/accounts\?filter=at-risk/);
+    await expect(page).toHaveURL(/\/\?health=at-risk/);
   });
 
   test("filters commands and fires the export toast", async ({ page }) => {

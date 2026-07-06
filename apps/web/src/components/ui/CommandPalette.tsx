@@ -102,7 +102,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps): ReactElement {
         label: "View At-Risk Accounts",
         icon: ShieldAlert,
         group: "Actions",
-        run: () => navigate("/accounts?filter=at-risk"),
+        run: () => navigate("/?health=at-risk"),
       },
       {
         id: "action-digest",

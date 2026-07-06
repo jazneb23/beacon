@@ -62,3 +62,66 @@ test.describe("Health Board (focus worklist)", () => {
     await expect(page.getByRole("heading", { name: "All clear" })).toBeVisible();
   });
 });
+
+test.describe("Health Board segments", () => {
+  const account = (id: string, name: string, plan: string, score: number) => ({
+    id,
+    name,
+    plan,
+    latestScore: { accountId: id, score, trend: "flat", drivers: [], updatedAt: "2026-06-28T12:00:00.000Z" },
+  });
+
+  const score = (id: string, value: number) => ({
+    accountId: id,
+    score: value,
+    trend: "flat",
+    drivers: [],
+    updatedAt: "2026-06-28T12:00:00.000Z",
+  });
+
+  // A fixed three-account portfolio so segment counts are deterministic.
+  const seedPortfolio = async (page: import("@playwright/test").Page) => {
+    const accounts = [
+      account("acct-a", "Atlas Enterprise", "enterprise", 20),
+      account("acct-b", "Beacon Enterprise", "enterprise", 90),
+      account("acct-c", "Cobalt Free", "free", 25),
+    ];
+    const scores = [score("acct-a", 20), score("acct-b", 90), score("acct-c", 25)];
+    await page.route(isApiPath("/accounts"), (route) => route.fulfill({ json: { data: accounts } }));
+    await page.route(isApiPath("/scores"), (route) => route.fulfill({ json: { data: scores } }));
+    await page.route(isApiPath("/alerts"), (route) => route.fulfill({ json: { data: [] } }));
+  };
+
+  test("composes health and plan pills, updating the URL and count", async ({ page }) => {
+    await seedPortfolio(page);
+    await page.goto("/");
+
+    await page.getByRole("group", { name: "Filter by health" }).getByRole("button", { name: "At Risk (<40)" }).click();
+    await expect(page).toHaveURL(/health=at-risk/);
+
+    await page.getByRole("group", { name: "Filter by plan" }).getByRole("button", { name: "Enterprise" }).click();
+    await expect(page).toHaveURL(/health=at-risk/);
+    await expect(page).toHaveURL(/plan=enterprise/);
+    await expect(page.getByText("Showing 1 of 3 accounts")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Atlas Enterprise" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cobalt Free" })).toHaveCount(0);
+  });
+
+  test("renders a shared filtered URL and clears filters via chips", async ({ page }) => {
+    await seedPortfolio(page);
+    await page.goto("/?health=at-risk&plan=enterprise");
+
+    await expect(page.getByText("Showing 1 of 3 accounts")).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Filter by health" }).getByRole("button", { name: "At Risk (<40)" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    const chips = page.getByLabel("Active filters");
+    await expect(chips.getByText("At Risk (<40)")).toBeVisible();
+    await expect(chips.getByText("Enterprise")).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(/need attention right now/)).toBeVisible();
+  });
+});
