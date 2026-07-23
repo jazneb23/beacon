@@ -11,10 +11,16 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.54.0",
     "@beacon/shared": "workspace:*",
+    "@kubit-ai/otel": "^0.7.3",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.221.0",
+    "@opentelemetry/resources": "^2.10.0",
+    "@opentelemetry/sdk-trace-node": "^2.10.0",
     "dotenv": "^16.5.0",
     "express": "^5.1.0"
   },
   "devDependencies": {
+    "@opentelemetry/sdk-trace-base": "^2.10.0",
     "@types/express": "^5.0.3",
     "@types/node": "^22.15.30",
     "@types/supertest": "^6.0.3",
