@@ -2,8 +2,10 @@
 
 import { useCallback, useState } from "react";
 
+import { useUser } from "../contexts/UserContext";
 import { fetchAccountSummary, fetchNextAction } from "../lib/ai";
 import { toastError, toastSuccess } from "../lib/toast";
+import { track } from "../lib/track";
 
 export type InsightAction = "summarize" | "draft-outreach";
 
@@ -20,6 +22,7 @@ export function useAccountInsight(accountId: string, accountName: string): Accou
   const [content, setContent] = useState<string | null>(null);
   const [loadingAction, setLoadingAction] = useState<InsightAction | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const user = useUser();
 
   const run = useCallback(
     async (action: InsightAction) => {
@@ -31,6 +34,11 @@ export function useAccountInsight(accountId: string, accountName: string): Accou
             ? await fetchAccountSummary(accountId)
             : await fetchNextAction(accountId);
         setContent(text);
+        track(
+          action === "summarize" ? "summary_generated" : "next_action_generated",
+          { accountId },
+          user.email,
+        );
         if (action === "summarize") {
           toastSuccess(`✓ Summary generated for ${accountName}`);
         } else {
@@ -43,7 +51,7 @@ export function useAccountInsight(accountId: string, accountName: string): Accou
         setLoadingAction(null);
       }
     },
-    [accountId, accountName],
+    [accountId, accountName, user.email],
   );
 
   const summarize = useCallback(() => void run("summarize"), [run]);

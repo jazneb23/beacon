@@ -6,8 +6,10 @@ import Link from "next/link";
 import { useEffect, useState, type ReactElement } from "react";
 
 import { usePageTitle } from "../../contexts/PageTitleContext";
+import { useUser } from "../../contexts/UserContext";
 import { useAccountInsight } from "../../hooks/useAccountInsight";
 import { fetchAccountDetail, fetchRecentSignals } from "../../lib/api";
+import { track } from "../../lib/track";
 import {
   getCustomerSince,
   getDaysSinceLogin,
@@ -59,9 +61,14 @@ export function AccountDetailView({ accountId }: AccountDetailViewProps): ReactE
   const [timeTick, setTimeTick] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const { setTitle } = usePageTitle();
+  const user = useUser();
 
   const accountName = state.status === "ready" ? state.account.name : "";
   const insight = useAccountInsight(accountId, accountName);
+
+  useEffect(() => {
+    track("account_viewed", { accountId }, user.email);
+  }, [accountId, user.email]);
 
   useEffect(() => {
     let cancelled = false;
