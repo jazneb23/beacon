@@ -8,6 +8,10 @@ const isCI = Boolean(process.env.CI);
 // API + web dev servers before running the specs in e2e/.
 export default defineConfig({
   testDir: "./e2e",
+  // The Kubit event-firing spec makes real Anthropic calls and targets the
+  // web app on :3003 — run it only via playwright.kubit.config.ts
+  // (`pnpm test:e2e:kubit`), never as part of the standard suite / CI.
+  testIgnore: "**/kubit-ai-events.spec.ts",
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: isCI,
