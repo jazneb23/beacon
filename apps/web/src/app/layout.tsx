@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 
 import { PageTitleProvider } from "../contexts/PageTitleContext";
 import { UserProvider } from "../contexts/UserContext";
+import { AnalyticsTracker } from "../components/analytics/AnalyticsTracker";
 import { AppShell } from "../components/layout/AppShell";
 import { ThemeProvider } from "../components/theme/ThemeProvider";
 import { themeInitScript } from "../lib/theme";
@@ -27,6 +28,7 @@ export default function RootLayout({
         </Script>
         <ThemeProvider>
           <UserProvider>
+            <AnalyticsTracker />
             <PageTitleProvider>
               <AppShell>{children}</AppShell>
               <Toaster position="bottom-right" gutter={8} />

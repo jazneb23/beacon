@@ -1,4 +1,5 @@
 import "dotenv/config";
+import "./kubit-instrumentation.js";
 import { createBeaconApiClient } from "./api.js";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
