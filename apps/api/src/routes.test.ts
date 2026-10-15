@@ -82,6 +82,18 @@ describe("routes", () => {
       expect(response.body.data[0].latestScore.score).toBe(72);
     });
 
+    it("passes parsed segment filters to the query", async () => {
+      vi.mocked(listAccountsWithLatestScore).mockResolvedValue([]);
+
+      const response = await request(app).get("/accounts?health=at-risk&plan=enterprise");
+
+      expect(response.status).toBe(200);
+      expect(listAccountsWithLatestScore).toHaveBeenCalledWith(pool, {
+        health: "at-risk",
+        plans: ["enterprise"],
+      });
+    });
+
     it("returns 500 and logs when the database query fails", async () => {
       const dbError = new Error("connection refused");
       vi.mocked(listAccountsWithLatestScore).mockRejectedValue(dbError);

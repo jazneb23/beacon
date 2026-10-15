@@ -1,7 +1,12 @@
-import type { ReactElement } from "react";
+import { Suspense, type ReactElement } from "react";
 
 import { LiveHealthBoard } from "../components/dashboard/LiveHealthBoard";
 
 export default function Home(): ReactElement {
-  return <LiveHealthBoard />;
+  // Suspense boundary is required because the board reads filter state from the URL.
+  return (
+    <Suspense>
+      <LiveHealthBoard />
+    </Suspense>
+  );
 }

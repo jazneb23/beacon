@@ -1,7 +1,13 @@
+import { parseSegmentSearchParams } from "@beacon/shared";
 import { Router } from "express";
 import type { Pool } from "pg";
 import { getAccountWithHistory, listAccountsWithLatestScore } from "../db/accounts.js";
 import { asyncHandler, sendData, sendError } from "../http.js";
+
+/** Read a single string query param, ignoring arrays and other shapes. */
+function queryString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
 
 /** Account listing and detail routes. */
 export function createAccountsRouter(pool: Pool): Router {
@@ -9,8 +15,12 @@ export function createAccountsRouter(pool: Pool): Router {
 
   router.get(
     "/",
-    asyncHandler(async (_req, res) => {
-      const accounts = await listAccountsWithLatestScore(pool);
+    asyncHandler(async (req, res) => {
+      const filters = parseSegmentSearchParams({
+        health: queryString(req.query.health),
+        plan: queryString(req.query.plan),
+      });
+      const accounts = await listAccountsWithLatestScore(pool, filters);
       sendData(res, accounts);
     }),
   );

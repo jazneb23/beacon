@@ -46,7 +46,7 @@ export function AtRiskAlertBanner({
       </span>
       <Link
         className={styles.viewAll}
-        href="/accounts?filter=at-risk"
+        href="/?health=at-risk"
         data-testid="alerts-view-all"
       >
         View all

@@ -196,3 +196,133 @@ export function buildLowScoreAlerts(
       threshold,
     }));
 }
+
+/** Score at or above which an account is considered healthy (green band). */
+export const HEALTHY_THRESHOLD = 70;
+
+export type AccountPlan = Account["plan"];
+
+/** A troubled or healthy score band, plus "all" for no health restriction. */
+export type HealthSegment = "all" | "at-risk" | "warning" | "healthy";
+
+/** Composable segment filters applied to the account portfolio. */
+export type AccountSegmentFilters = {
+  health: HealthSegment;
+  plans: AccountPlan[];
+};
+
+/** Empty filter state: show everything (restores the default worklist). */
+export const DEFAULT_SEGMENT_FILTERS: AccountSegmentFilters = {
+  health: "all",
+  plans: [],
+};
+
+const HEALTH_SEGMENTS: HealthSegment[] = ["all", "at-risk", "warning", "healthy"];
+const ACCOUNT_PLANS: AccountPlan[] = ["free", "pro", "enterprise"];
+
+/** Map a 0–100 score to its health segment (never returns "all"). */
+export function getHealthSegment(score: number): Exclude<HealthSegment, "all"> {
+  if (score < AT_RISK_THRESHOLD) {
+    return "at-risk";
+  }
+  if (score < HEALTHY_THRESHOLD) {
+    return "warning";
+  }
+  return "healthy";
+}
+
+/** True when an account and its score pass every active filter dimension (AND). */
+export function matchesSegmentFilters(
+  account: Account,
+  score: HealthScore | null,
+  filters: AccountSegmentFilters,
+): boolean {
+  if (filters.plans.length > 0 && !filters.plans.includes(account.plan)) {
+    return false;
+  }
+  if (filters.health !== "all") {
+    if (!score || getHealthSegment(score.score) !== filters.health) {
+      return false;
+    }
+  }
+  return true;
+}
+
+type RawSegmentParams = {
+  health?: string | null;
+  plan?: string | null;
+};
+
+/** Parse and validate URL query params into segment filters; unknown values are ignored. */
+export function parseSegmentSearchParams(params: RawSegmentParams): AccountSegmentFilters {
+  const health = HEALTH_SEGMENTS.includes(params.health as HealthSegment)
+    ? (params.health as HealthSegment)
+    : "all";
+  const requested = (params.plan ?? "")
+    .split(",")
+    .map((value) => value.trim());
+  // Keep canonical order and drop duplicates/unknown plans.
+  const plans = ACCOUNT_PLANS.filter((plan) => requested.includes(plan));
+  return { health, plans };
+}
+
+/** Serialize filters into URL query params, omitting defaults. */
+export function segmentFiltersToSearchParams(
+  filters: AccountSegmentFilters,
+): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (filters.health !== "all") {
+    params.health = filters.health;
+  }
+  if (filters.plans.length > 0) {
+    params.plan = filters.plans.join(",");
+  }
+  return params;
+}
+
+/** True when no filters are active, so the default worklist should be shown. */
+export function isDefaultSegmentView(filters: AccountSegmentFilters): boolean {
+  return filters.health === "all" && filters.plans.length === 0;
+}
+
+/** A dismissible chip describing one active filter dimension. */
+export type SegmentChip = {
+  key: string;
+  label: string;
+  dimension: "health" | "plan";
+  value: string;
+};
+
+const HEALTH_CHIP_LABEL: Record<Exclude<HealthSegment, "all">, string> = {
+  "at-risk": "At Risk (<40)",
+  warning: "Warning (40–69)",
+  healthy: "Healthy (70+)",
+};
+
+const PLAN_CHIP_LABEL: Record<AccountPlan, string> = {
+  free: "Free",
+  pro: "Pro",
+  enterprise: "Enterprise",
+};
+
+/** Build dismissible chip descriptors for the currently active filters. */
+export function getActiveSegmentChips(filters: AccountSegmentFilters): SegmentChip[] {
+  const chips: SegmentChip[] = [];
+  if (filters.health !== "all") {
+    chips.push({
+      key: `health-${filters.health}`,
+      label: HEALTH_CHIP_LABEL[filters.health],
+      dimension: "health",
+      value: filters.health,
+    });
+  }
+  for (const plan of filters.plans) {
+    chips.push({
+      key: `plan-${plan}`,
+      label: PLAN_CHIP_LABEL[plan],
+      dimension: "plan",
+      value: plan,
+    });
+  }
+  return chips;
+}

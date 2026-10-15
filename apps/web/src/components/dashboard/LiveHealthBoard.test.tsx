@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,15 @@ vi.mock("../../lib/api", () => ({
   fetchAccounts: vi.fn(),
   fetchScores: vi.fn(),
   fetchAlerts: vi.fn(),
+}));
+
+const replace = vi.fn();
+let searchParams = new URLSearchParams();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  usePathname: () => "/",
+  useSearchParams: () => searchParams,
 }));
 
 vi.mock("next/link", () => ({
@@ -51,7 +60,24 @@ const lowScoreAlert = {
   threshold: 40,
 };
 
+const healthyScore = {
+  accountId: "acct-evergreen",
+  score: 88,
+  trend: "up" as const,
+  drivers: [],
+  updatedAt: "2026-06-20T12:00:00Z",
+};
+
+const healthyAccount = {
+  id: "acct-evergreen",
+  name: "Evergreen Co",
+  plan: "free" as const,
+  latestScore: healthyScore,
+};
+
 beforeEach(() => {
+  replace.mockClear();
+  searchParams = new URLSearchParams();
   vi.mocked(fetchAccounts).mockResolvedValue([troubledAccount]);
   vi.mocked(fetchScores).mockResolvedValue([troubledScore]);
   vi.mocked(fetchAlerts).mockResolvedValue([lowScoreAlert]);
@@ -109,5 +135,30 @@ describe("LiveHealthBoard (focus worklist)", () => {
     await waitFor(() => {
       expect(screen.getByText("Network down")).toBeInTheDocument();
     });
+  });
+
+  it("shows a filtered segment view with a dynamic count from the URL", async () => {
+    searchParams = new URLSearchParams("health=healthy");
+    vi.mocked(fetchAccounts).mockResolvedValue([troubledAccount, healthyAccount]);
+    vi.mocked(fetchScores).mockResolvedValue([troubledScore, healthyScore]);
+
+    render(<LiveHealthBoard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Showing 1 of 2 accounts")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("heading", { name: "Evergreen Co" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Northwind Analytics" })).not.toBeInTheDocument();
+  });
+
+  it("updates the URL when a plan pill is toggled", async () => {
+    render(<LiveHealthBoard />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("group", { name: "Filter by plan" })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Enterprise" }));
+    expect(replace).toHaveBeenCalledWith("/?plan=enterprise", { scroll: false });
   });
 });
